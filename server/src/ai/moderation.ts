@@ -14,7 +14,7 @@ const ABUSIVE_PATTERNS: Array<{ re: RegExp; reason: string }> = [
     reason: 'Personal insult or abusive language',
   },
   {
-    re: /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|dickhead\w*|motherfuck\w*|cunt\w*|retard\w*|whore\w*|slut\w*)\b/i,
+    re: /\b(fuck\w*|fck\w*|f\*+ck\w*|shit\w*|sh\*+t\w*|bitch\w*|b\*+tch\w*|asshole\w*|bastard\w*|dickhead\w*|motherfuck\w*|cunt\w*|retard\w*|whore\w*|slut\w*)\b/i,
     reason: 'Profanity or offensive language',
   },
   {
