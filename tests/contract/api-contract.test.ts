@@ -154,14 +154,18 @@ describe('Required API Contract Tests', () => {
     });
     assert.equal(dupRes.status, 409);
 
-    // Finish Over 1 (2 balls) and bowl Over 2 with 6x ONE (= 6 runs -> exact bucket '6-10' = 10 pts!)
-    for (let i = 0; i < 2; i++) {
+    // Finish Over 1 deterministically regardless of any random wides/no-balls in seed data
+    const stateRes = await fetch(`${baseUrl}/api/matches/demo`);
+    const stateBody = (await stateRes.json()) as { scorecard: { legalBalls: number } };
+    const remainingInOver1 = 6 - (stateBody.scorecard.legalBalls % 6);
+    for (let i = 0; i < remainingInOver1; i++) {
       await fetch(`${baseUrl}/api/matches/demo/simulate`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'ball', outcome: 'DOT' }),
       });
     }
+    // Bowl Over 2 with 6x ONE (= 6 runs -> exact bucket '6-10' = 10 pts!)
     for (let i = 0; i < 6; i++) {
       await fetch(`${baseUrl}/api/matches/demo/simulate`, {
         method: 'POST',
@@ -169,9 +173,6 @@ describe('Required API Contract Tests', () => {
         body: JSON.stringify({ action: 'ball', outcome: 'ONE' }),
       });
     }
-
-    // Wait briefly for async prediction scoring
-    await new Promise((r) => setTimeout(r, 80));
 
     const lbRes = await fetch(`${baseUrl}/api/matches/demo/leaderboard`);
     assert.equal(lbRes.status, 200);

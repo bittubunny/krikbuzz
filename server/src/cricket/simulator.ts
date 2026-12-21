@@ -426,11 +426,13 @@ export class MatchSimulator {
       }
 
       // 4) Score predictions if this over completed or innings ended (M4)
+      // Awaited AFTER live ball WS publish so live feed stays instant while
+      // immediate POST /simulate -> GET /leaderboard calls never race.
       const updatedInn = innings === 2 && nextScorecard.innings2 ? nextScorecard.innings2 : nextScorecard.innings1;
       const completedOver =
         (persistedBall.isLegal && persistedBall.ballInOver === 6) || updatedInn.completed;
       if (completedOver) {
-        void this.scoreOverPredictions(matchId, match.currentCycle, innings, overNumber, updatedCycleBalls);
+        await this.scoreOverPredictions(matchId, match.currentCycle, innings, overNumber, updatedCycleBalls);
       }
 
       // 5) Check innings end / match end → G2 AI innings summary with 3 highlights
