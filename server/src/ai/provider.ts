@@ -55,6 +55,25 @@ export async function callLLM(req: LLMRequest): Promise<LLMResponse | null> {
     }
 
     // OpenAI-compatible providers: Groq, OpenRouter, OpenAI
+    const isGroqReasoning = provider === 'groq' && /gpt-oss/i.test(model);
+    const bodyPayload: Record<string, unknown> = {
+      model,
+      temperature: req.temperature ?? 0.2,
+      ...(isGroqReasoning
+        ? {
+            max_completion_tokens: Math.max(512, req.maxTokens ?? 180),
+            reasoning_effort: 'low',
+          }
+        : {
+            max_tokens: req.maxTokens ?? 180,
+          }),
+      ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      messages: [
+        { role: 'system', content: req.system },
+        { role: 'user', content: req.user },
+      ],
+    };
+
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -63,25 +82,24 @@ export async function callLLM(req: LLMRequest): Promise<LLMResponse | null> {
         ...(provider === 'openrouter' ? { 'HTTP-Referer': 'https://krikbuzz.live', 'X-Title': 'Krikbuzz Live' } : {}),
       },
       signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        max_tokens: req.maxTokens ?? 180,
-        temperature: req.temperature ?? 0.2,
-        ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-        messages: [
-          { role: 'system', content: req.system },
-          { role: 'user', content: req.user },
-        ],
-      }),
+      body: JSON.stringify(bodyPayload),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.warn(`[LLM:${provider}] HTTP ${res.status} (${model}): ${errText.slice(0, 200)}`);
+      return null;
+    }
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
     };
     const text = data.choices?.[0]?.message?.content?.trim();
-    if (!text) return null;
+    if (!text) {
+      console.warn(`[LLM:${provider}] Empty content returned (${model})`);
+      return null;
+    }
     return { text, provider, model };
-  } catch {
+  } catch (err) {
+    console.warn(`[LLM:${provider}] Request failed (${model}): ${(err as Error).message}`);
     return null;
   } finally {
     clearTimeout(timeout);

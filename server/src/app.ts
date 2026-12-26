@@ -104,6 +104,7 @@ export async function createKrikbuzzServer(overrides?: {
       db: repo.driver,
       pubsub: pubsub.mode,
       llmProvider: config.llm.provider,
+      llmModel: config.llm.model,
       wsClients: wsHub.getConnectedCount(),
       uptimeSec: Math.round(process.uptime()),
     });

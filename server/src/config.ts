@@ -46,7 +46,7 @@ function detectLlmProvider(): {
     return {
       provider: 'groq',
       apiKey: process.env.GROQ_API_KEY.trim(),
-      model: process.env.GROQ_MODEL?.trim() || 'llama-3.1-8b-instant',
+      model: process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b',
       baseUrl: 'https://api.groq.com/openai/v1',
     };
   }

@@ -335,7 +335,7 @@ function answerDeterministically(question: string, facts: MatchFacts, cycleBalls
     }
     const ts = facts.topScorer;
     return {
-      answer: `Top scorer is ${ts.name} (${ts.team}) with ${ts.runs} runs off ${ts.balls} balls (${ts.fours} fours, ${ts.sixes} sixes, strike rate ${ts.sr}).`,
+      answer: `Top scorer is ${ts.name} (${ts.team}) with ${ts.runs} run${ts.runs === 1 ? '' : 's'} off ${ts.balls} ball${ts.balls === 1 ? '' : 's'} (${ts.fours} four${ts.fours === 1 ? '' : 's'}, ${ts.sixes} six${ts.sixes === 1 ? '' : 'es'}, strike rate ${ts.sr}).`,
       grounded: true,
       refused: false,
       sources: ['balls', 'scorecard:batting'],
