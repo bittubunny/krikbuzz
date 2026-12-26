@@ -41,15 +41,16 @@ npm run dev
 # Client: http://localhost:5173 (proxies /api and /ws to :4000)
 ```
 
-### Default Admin Credentials
-Configured via `.env` (see [`.env.example`](.env.example)):
-- **Email:** `admin@krikbuzz.live`
-- **Password:** `AdminPass123!`
+### Test Logins & Environment Setup
+Copy [`.env.example`](.env.example) to `.env` before running locally (`cp .env.example .env` or `Copy-Item .env.example .env` on Windows):
+- **Live deployment:** https://krikbuzz-live-tn7c.onrender.com
+- **Admin account (local default):** `admin@krikbuzz.live` / `AdminPass123!` *(overridden via `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars in production)*
+- **Fan account:** Sign up directly in the UI or via `POST /api/auth/signup` — all signups receive role `fan` (enforced server-side).
 
 ### Enabling a Live LLM Provider (Optional)
 Set **any one** key in `.env` — auto-detected in order:
-`GEMINI_API_KEY` → `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `OPENAI_API_KEY`.
-With no key set, the deterministic grounded engines run automatically with zero downtime and zero hallucinations.
+`GEMINI_API_KEY` → `GROQ_API_KEY` (default model `openai/gpt-oss-20b`) → `OPENROUTER_API_KEY` → `OPENAI_API_KEY`.
+With no key set (or on transient API timeout/rate limit), the deterministic grounded engines run automatically with zero downtime and zero hallucinations.
 
 ---
 
@@ -111,7 +112,19 @@ Latest verified test output:
 
 ## Walkthrough Quick Reference
 
-Deep dive in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
+Deep dive in [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md):
 1. **How a reconnecting fan gets missed balls** → per-connection `replaying` → DB fetch → sorted buffer drain with `seq <= lastSentSeq` dedup → atomic flip to `live`.
 2. **How we stop the AI from inventing stats** → canonical DB-computed `MATCH_FACTS` JSON + refusal guardrail + **post-generation numeric citation verifier** + deterministic fallback.
 3. **What breaks first at 100,000 fans** → single-node WS FD/RAM/event-loop fan-out, SQLite write contention, single hot Redis channel/DB read amplification on reconnect storms, and LLM rate limits — with exact mitigation architecture.
+
+---
+
+## AI Usage Log
+
+This competition permits AI assistance. Summary of how AI tools were used during development and in the running app:
+
+| Area | How AI Was Used | Verification & Guardrails |
+|---|---|---|
+| **Architecture & Coding** | Used an AI coding assistant (Antigravity / Gemini) to scaffold the Express + `ws` backend, React/Vite PWA frontend, dual SQLite/Postgres repositories, Docker Compose + Render Blueprint, and unit/contract test suites. | Reviewed structure end-to-end; caught and fixed real bugs (leetspeak regex `f*ck` in moderation, async prediction-scoring race on immediate `POST /simulate` → `GET /leaderboard`, non-deterministic wides/no-balls in contract test, deprecated Groq `llama-3.1-8b-instant` model & reasoning token budget). |
+| **Runtime AI (In-App)** | Groq (`openai/gpt-oss-20b`, configurable to Gemini/OpenRouter/OpenAI) generates 1-line ball commentary, "Ask the Match" responses, chat moderation decisions, and 3-highlight innings summaries. | Commentary never blocks live ball broadcast; Ask the Match runs a deterministic `MATCH_FACTS` snapshot, upfront refusal rules, and post-generation `verifyNumbersGrounded()` numeric verifier; chat moderation runs `<1ms` rule filters before LLM classification; all LLM calls fall back safely on timeout/429. |
+| **Testing & Live Verification** | Generated and executed unit tests (`15/15`), API contract tests (`10/10`), local 50-client WS load test (max `10–13ms`), and live Render `wss://` 50-client test (`193ms` spread). | Verified directly against `https://krikbuzz-live-tn7c.onrender.com` and GitHub history secret scan. |
